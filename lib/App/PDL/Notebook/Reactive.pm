@@ -13,10 +13,10 @@ use Scalar::Util ();
 #
 # It is deliberately PDL-agnostic. The ergonomic, piddle-aware sugar
 #   ( $fig->param('cutoff', 0.5, min=>0, max=>1); $fig->on_change(sub{...}); )
-# belongs in PDL::Graphics::Cairo and is expected to drive this registry.
+# is in PDL::Graphics::Cairo and drives this registry.
 #
-# STATUS: skeleton. Wired neither into the kernel loop nor the frontend yet --
-# that is the next implementation step (see the HOOKS section below).
+# script/pdl-notebook-kernel sends descriptors() to the frontend after each
+# cell, and calls handle_event() for each event that comes back.
 # ===========================================================================
 
 # name => { type, value, label, group, min, max, step, options }
@@ -99,32 +99,117 @@ sub handle_event {
 
 __END__
 
-=head1 HOOKS (next implementation step)
+=head1 NAME
 
-=over 4
+App::PDL::Notebook::Reactive - parameters with controls in the notebook, and closures to run when they change
 
-=item Kernel
+=head1 SYNOPSIS
 
-After running a cell, emit C<descriptors()> as a C<{type=>'widgets', specs=>...}>
-message (next to the C<display> messages). Add a new inbound message type
-C<{type=>'event', control=>..., value=>...}> that calls C<handle_event> and then
-re-drains the display queue -- re-running only the registered closure, not the
-whole cell. Continuous controls (sliders) should be debounced on the frontend.
+  use App::PDL::Notebook::Reactive;
 
-=item Frontend
+  App::PDL::Notebook::Reactive::reset();
+  App::PDL::Notebook::Reactive::param('freq', 1.0, min => 0.1, max => 5.0, step => 0.1);
+  App::PDL::Notebook::Reactive::on_change(sub {
+      my ($name, $value) = @_;
+      print "$name is now $value\n";
+  });
 
-Render each descriptor as the matching HTML control (number=>range, bool=>toggle,
-enum=>select, button=>button) under the figure, and send C<event> messages on
-change. Browser controls are free here; a native viewer can render cheap native
-controls from the same descriptors -- one protocol, two frontends (the ipywidgets
-comm model).
+=head1 DESCRIPTION
 
-=item Cairo
+A cell declares parameters; the browser draws a control for each of them below the output of the
+cell, and a change of a control updates the value and runs the registered closures, not the whole
+cell. C<param>, C<button> and C<on_change> are also methods of the figures of
+PDL::Graphics::Cairo. Nothing is exported.
 
-C<PDL::Graphics::Cairo> provides C<< $fig->param >>/C<< ->button >>/C<< ->on_change >>
-that call into this registry, so plotting code reads naturally and stays
-piddle-centric.
+=head1 FUNCTIONS
 
-=back
+=head2 param
+
+=for ref
+
+Declare a parameter with a control in the notebook, and return its current value.
+
+  my $f = App::PDL::Notebook::Reactive::param('freq', 1.0, min => 0.1, max => 5.0, step => 0.1);
+  my $m = App::PDL::Notebook::Reactive::param('mode', 'a', type => 'enum', options => ['a', 'b']);
+
+A parameter that is already declared is left as it is, and its current value is returned; L</reset>
+removes all of them. The options are:
+
+  type         'number' (default, a slider), 'bool' (a checkbox), 'enum' (a dropdown)
+               or 'text' (a text box)
+  min, max     range of a slider (default 0 and 1)
+  step         step of a slider (default 0.01)
+  options      array ref of the choices of a dropdown
+  placeholder  text shown in an empty text box
+  label        text beside the control (default: the name)
+  group        the closures to run, see on_change
+
+=head2 value
+
+=for ref
+
+The current value of a parameter; C<undef> when it is not declared.
+
+  my $f = App::PDL::Notebook::Reactive::value('freq');
+
+=head2 set_value
+
+=for ref
+
+Change the value of a parameter without running the closures.
+
+  App::PDL::Notebook::Reactive::set_value('freq', 2);
+
+Nothing happens for a button, or for a name that is not declared.
+
+=head2 button
+
+=for ref
+
+Declare a button in the notebook, which runs the closures of its group when it is pressed.
+
+  App::PDL::Notebook::Reactive::button('redraw', label => 'Redraw', group => 'plot');
+
+A button has no value.
+
+=head2 on_change
+
+=for ref
+
+Register a closure to run when a parameter of the group changes or a button of it is pressed.
+
+  App::PDL::Notebook::Reactive::on_change(sub { my ($name, $value) = @_; ... });
+  App::PDL::Notebook::Reactive::on_change(sub { ... }, 'plot');
+
+Without a group, it is run for the parameters and buttons declared without one. The group C<_key>
+gets the left and right arrow keys, with the name C<_key> and the value C<prev> or C<next>.
+
+=head2 reset
+
+=for ref
+
+Remove all parameters, buttons and closures.
+
+  App::PDL::Notebook::Reactive::reset();
+
+=head2 descriptors
+
+=for ref
+
+The declared parameters and buttons, in the order of their declaration, as an array ref of hash refs.
+
+  my $specs = App::PDL::Notebook::Reactive::descriptors();
+
+The kernel sends them to the browser after each cell.
+
+=head2 handle_event
+
+=for ref
+
+Set the value of a parameter and run the closures of its group.
+
+  App::PDL::Notebook::Reactive::handle_event('freq', 2.5);
+
+The kernel calls it for each event from the browser. A name that is not declared is ignored.
 
 =cut

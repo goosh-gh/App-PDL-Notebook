@@ -2,6 +2,13 @@ use strict;
 use warnings;
 use ExtUtils::MakeMaker;
 
+# register the functions for help and apropos of the PDL shell, when PDL (2.105 or later) is installed
+my $have_pdldoc_add = eval { require PDL::Core::Dev; PDL::Core::Dev->can('pdldoc_add') };
+{
+    package MY;
+    sub postamble { $have_pdldoc_add ? PDL::Core::Dev::pdldoc_add() : '' }
+}
+
 WriteMakefile(
     NAME             => 'App::PDL::Notebook',
     VERSION_FROM     => 'lib/App/PDL/Notebook.pm',

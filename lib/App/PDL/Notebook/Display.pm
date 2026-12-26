@@ -69,3 +69,93 @@ sub _pdl_repr {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+App::PDL::Notebook::Display - put figures, HTML and text into the output of a notebook cell
+
+=head1 SYNOPSIS
+
+  use App::PDL::Notebook::Display;
+
+  App::PDL::Notebook::Display::publish_svg($fig->to_svg);       # a figure of PDL::Graphics::Cairo
+  App::PDL::Notebook::Display::publish_html('<b>done</b>');
+
+=head1 DESCRIPTION
+
+The functions C<publish...> add an item to a queue. The kernel sends the queue to the browser when
+the cell, or the closures run for a control (L<App::PDL::Notebook::Reactive>), have finished. The
+value of the last expression of a cell is shown without them, see L</repr>. Nothing is exported.
+
+=head1 FUNCTIONS
+
+=head2 publish
+
+=for ref
+
+Add an item of the given MIME type to the output of the cell.
+
+  App::PDL::Notebook::Display::publish('image/svg+xml', $svg);
+  App::PDL::Notebook::Display::publish('text/html', $html);
+
+The browser shows C<image/svg+xml>, C<image/png> and C<text/html>, and anything else as plain text.
+The data are sent as they are, so a PNG must be base64 text here; L</publish_png> takes the bytes.
+
+=head2 publish_png
+
+=for ref
+
+Add a PNG image, given as the bytes of the file, to the output of the cell.
+
+  App::PDL::Notebook::Display::publish_png($fig->to_png);
+
+=head2 publish_svg
+
+=for ref
+
+Add an SVG image, given as text, to the output of the cell.
+
+  App::PDL::Notebook::Display::publish_svg($fig->to_svg);
+
+=head2 publish_html
+
+=for ref
+
+Add HTML to the output of the cell.
+
+  App::PDL::Notebook::Display::publish_html('<table>...</table>');
+
+=head2 publish_text
+
+=for ref
+
+Add plain text to the output of the cell.
+
+  App::PDL::Notebook::Display::publish_text("done\n");
+
+=head2 repr
+
+=for ref
+
+The MIME type and the data with which the notebook shows a value.
+
+  my ($mime, $data) = App::PDL::Notebook::Display::repr($value);
+
+The kernel calls it for the last expression of a cell. An object is shown by the first of its
+methods C<to_inline>, C<to_svg>, C<to_png> and C<to_html> that exists. An ndarray without them is
+shown as its type and dims, followed by its values when it has at most 200 elements. Anything else
+is shown as a string. Returns nothing for C<undef>.
+
+=head2 reset_queue
+
+=for ref
+
+Empty the queue of items to show.
+
+  App::PDL::Notebook::Display::reset_queue();
+
+The kernel calls it before each cell and after the closures run for a control.
+
+=cut

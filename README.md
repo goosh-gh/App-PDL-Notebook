@@ -154,11 +154,12 @@ App_PDL_Notebook/                         (~/src/App_PDL_Notebook ; dist: App-PD
 │   └── index.html                         the notebook UI
 ├── docs/
 │   ├── inline-backend.md                  contract for an optional Cairo inline backend
-│   ├── reactive-controls.md               the "drop Prima" control-channel design
+│   ├── reactive-controls.md               reactive controls: API, registry, messages
 │   └── *.png                              screenshots
 └── t/
     ├── 00-load.t
-    └── 01-reactive.t
+    ├── 01-reactive.t
+    └── pdldoc.t                           every function has a description
 ```
 
 The notebook machinery is deliberately PDL-agnostic; PDL enters only through the
@@ -217,20 +218,16 @@ always shell-expanded inside `-I`.
   `raw.plot()`-style viewer: multi-channel waveform display with LTTB
   downsampling, browser-based Position/Window/Gain/Ch-offset/Neg-up controls,
   and support for real Nihon Kohden `.EEG` files via `PDL::EEG`.
-
-## Not yet wired (next steps)
-
-- **Optional inline backend** — `docs/inline-backend.md` describes a publisher
-  contract for a `PDL::Graphics::Cairo::Backend::Inline` (for figures emitted
-  mid-cell via a `display` message). Not required for the end-of-cell figures
-  above, which work through `repr()` + `to_inline`.
-- **`.ipynb` interop** — the on-disk format is just JSON; reading/writing it for
-  Jupyter portability is planned (App-PDL-Notebook04).
-- **Cell persistence** — browser cells are lost on page reload; save/load
-  support (own format or `.ipynb`) is a planned addition.
+- **Save / Load** — the Save button writes the code of the cells (not their
+  output) to a `.pdlnb` file, which is JSON; Load replaces the cells with those
+  of such a file.
 
 ## Known limitations
 
+- **Cells are kept in the browser page only.** Reloading the page loses what has
+  not been saved.
+- **Figures appear when the cell has finished**, also those published in the
+  middle of it.
 - **Single kernel, single user.** Multi-user → one kernel per WebSocket
   connection, keyed by connection id; the relay is otherwise unchanged.
 - **Output capture is Perl-level only.** `local *STDOUT` catches Perl prints, but
